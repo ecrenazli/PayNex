@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>PayNex | Profesyonel Finans</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="pin-ekrani" class="pin-overlay" style="display: none !important;"></div>
+
+    <div class="navbar">
+        <a href="index.html" class="logo"><i class="fa-solid fa-wallet"></i> PayNex</a>
+        <div class="menuler">
+            <a href="index.html" class="aktif"><i class="fas fa-home"></i> Özet</a>
+            <a href="transfer.html"><i class="fas fa-paper-plane"></i> Transfer</a>
+            <a href="gecmis.html"><i class="fas fa-list-ul"></i> Dekontlar</a>
+            <a href="kurlar.html"><i class="fas fa-chart-line"></i> Piyasalar</a>
+            <button onclick="temaDegistir()" class="btn-tema" title="Gece/Gündüz Modu"><i class="fas fa-moon"></i></button>
+        </div>
+    </div>
+
+    <div class="container">
+        
+        <div style="display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 25px;">
+            
+            <div class="sanal-kart-sahne" onclick="kartCevir()" title="Arkasını çevirmek için tıklayın">
+                <div class="sanal-kart" id="benim-kartim">
+                    <div class="kart-yuz kart-on">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <i class="fa-brands fa-cc-visa" style="font-size: 38px;"></i>
+                            <i class="fas fa-wifi" style="transform: rotate(90deg); font-size: 20px;"></i>
+                        </div>
+                        <h3 style="letter-spacing: 3px; font-weight: 500; font-size: 18px;">4281 9021 **** 5520</h3>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-end; font-size: 13px; text-transform: uppercase; font-weight: 600;">
+                            <span>Ecren Nazlı</span>
+                            <span>12/29</span>
+                        </div>
+                    </div>
+                    <div class="kart-yuz kart-arka">
+                        <div class="manyetik-serit"></div>
+                        <div class="cvv-alani">CVV: <span id="cvv-kodu">***</span></div>
+                        <p style="font-size: 10px; margin-top: 20px; opacity: 0.7; text-align: center; padding: 0 15px;">Bu PayNex dijital kartı sadece güvenli internet alışverişleri içindir.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kart" style="flex: 1; margin-bottom: 0; display: flex; flex-direction: column; justify-content: center;">
+                <h2><i class="fas fa-bullseye" style="color: #0ea5e9;"></i> Finansal Hedef: Yeni Bilgisayar</h2>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: 600;">
+                    <span id="hedef-durum" style="color: var(--text-ikinci);">0.00 ₺ / 40.000 ₺</span>
+                    <span id="hedef-yuzde" style="color: #10b981;">%0</span>
+                </div>
+                <div class="progress-bar-arkaplan">
+                    <div class="progress-bar-dolgu" id="hedef-dolgu"></div>
+                </div>
+                <p style="font-size: 13px; color: var(--text-ikinci); margin-top: 15px;"><i class="fas fa-lightbulb" style="color: #f59e0b;"></i> Kasa işlemlerinden para yatırdıkça çubuk dolacaktır.</p>
+            </div>
+        </div>
+
+        <div class="istatistik-grubu">
+            <div class="istatistik-karti bg-ana"><i class="fas fa-coins"></i><p>Kullanılabilir Varlık</p><h1 id="ekran-bakiye">0.00 ₺</h1></div>
+            <div class="istatistik-karti bg-gelir"><i class="fas fa-arrow-trend-up"></i><p>Toplam Gelen</p><h1 id="toplam-gelir">0.00 ₺</h1></div>
+            <div class="istatistik-karti bg-gider"><i class="fas fa-arrow-trend-down"></i><p>Toplam Giden</p><h1 id="toplam-gider">0.00 ₺</h1></div>
+        </div>
+
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div class="kart" style="flex: 1; min-width: 300px;">
+                <h2><i class="fas fa-chart-pie"></i> Gelir & Gider Analizi</h2>
+                <div style="height: 200px;"><canvas id="finansGrafik"></canvas></div>
+            </div>
+            <div class="kart" style="flex: 1; min-width: 300px;">
+                <h2><i class="fas fa-vault"></i> Hızlı Kasa İşlemleri</h2>
+                <div class="form-grup">
+                    <i class="fas fa-turkish-lira-sign"></i>
+                    <input type="number" id="kasa-tutar" placeholder="İşlem tutarı girin...">
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 20px;">
+                    <button class="btn-yesil" onclick="kasaIslemi('yatir')" style="flex: 1;"><i class="fas fa-plus"></i> Yatır</button>
+                    <button class="btn-kirmizi" onclick="kasaIslemi('cek')" style="flex: 1;"><i class="fas fa-minus"></i> Çek</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        function kasaIslemi(tip) {
+            let tutar = parseFloat(document.getElementById("kasa-tutar").value);
+            if (isNaN(tutar) || tutar <= 0) { bildirimGoster("Geçerli tutar giriniz.", "hata"); return; }
+            if (tip === 'yatir') {
+                bakiye += tutar; islemEkle("Kasa Para Yatırma", tutar, "arti");
+                bildirimGoster(`${tutar} ₺ yatırıldı.`);
+            } else if (tip === 'cek') {
+                if (tutar > bakiye) { bildirimGoster("Yetersiz Bakiye!", "hata"); return; }
+                bakiye -= tutar; islemEkle("Kasa Para Çekme", tutar, "eksi");
+                bildirimGoster(`${tutar} ₺ çekildi.`);
+            }
+            ekraniGuncelle(); document.getElementById("kasa-tutar").value = "";
+        }
+    </script>
+</body>
+</html>

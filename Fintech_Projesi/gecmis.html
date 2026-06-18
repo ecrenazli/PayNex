@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>PayNex | Dekontlar</title>
+    <!-- FontAwesome ve HTML2PDF (Dekont İndirmek İçin) Kütüphaneleri -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="navbar">
+        <a href="index.html" class="logo"><i class="fa-solid fa-wallet"></i> PayNex</a>
+        <div class="menuler">
+            <a href="index.html"><i class="fas fa-home"></i> Özet</a>
+            <a href="transfer.html"><i class="fas fa-paper-plane"></i> Transfer</a>
+            <a href="gecmis.html" class="aktif"><i class="fas fa-list-ul"></i> Dekontlar</a>
+            <a href="kurlar.html"><i class="fas fa-chart-line"></i> Piyasalar</a>
+            <button onclick="temaDegistir()" class="btn-tema"><i class="fas fa-moon"></i></button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="kart">
+            <h2><i class="fas fa-file-invoice-dollar"></i> Hesap Hareketleri ve Dekontlar</h2>
+            <ul class="gecmis-liste" id="gecmis-kutusu">
+                <!-- JS ile otomatik yüklenecek -->
+            </ul>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let kutu = document.getElementById("gecmis-kutusu");
+
+        if (islemGecmisi.length === 0) {
+            kutu.innerHTML = "<li><span style='color:var(--text-ikinci)'>Henüz işlem yok.</span></li>";
+        } else {
+            islemGecmisi.forEach((islem, index) => {
+                let renkClass = (islem.tip === "arti") ? "arti" : "eksi";
+                let isaret = (islem.tip === "arti") ? "+" : "-";
+                let formatliTutar = islem.tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+
+                kutu.innerHTML += `
+                    <li>
+                        <div style="flex: 2;">
+                            <strong style="color: var(--text-ana);">${islem.aciklama}</strong><br>
+                            <span style="font-size: 12px; color: var(--text-ikinci);"><i class="far fa-clock"></i> ${islem.tarih}</span>
+                        </div>
+                        <div class="${renkClass}" style="font-size: 18px; flex: 1; text-align: right; margin-right: 15px;">
+                            ${isaret}${formatliTutar} ₺
+                        </div>
+                        <!-- YENİ: PDF İNDİRME BUTONU -->
+                        <div>
+                            <button class="btn-ikinci" onclick="dekontIndir(${index})" title="Dekontu PDF Olarak İndir">
+                                <i class="fas fa-download"></i> İndir
+                            </button>
+                        </div>
+                    </li>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>PayNex | Transfer ve Rehber</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Kişi Ekleme Alanına Özel Tasarım */
+        .kisi-ekle-kutu {
+            background: #f8f9fa;
+            border: 1px dashed #cbd5e1;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .kisi-ekle-kutu input {
+            margin-bottom: 0; /* Boşlukları sıfırladık ki butonla hizalansın */
+            flex: 1;
+        }
+        .btn-kisi-ekle {
+            background-color: #0fb9b1;
+            width: auto;
+            white-space: nowrap;
+        }
+        
+        #hizli-kisiler-alani {
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <a href="index.html" class="logo">PayNex</a>
+        <div class="menuler">
+            <a href="index.html">Ana Sayfa</a>
+            <a href="transfer.html" style="background-color: #0fb9b1;">Transfer</a>
+            <a href="gecmis.html">Geçmiş</a>
+            <a href="kurlar.html">Piyasalar</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="kart">
+            <h2>Yeni Para Transferi</h2>
+            <p style="margin-bottom: 15px; color: #666;">Kullanılabilir Bakiye: <strong id="ekran-bakiye">0.00 TL</strong></p>
+            
+            <!-- YENİ: KİŞİ EKLEME ALANI -->
+            <label style="font-size: 14px; font-weight: 600; color: #333;">Hızlı İşlem İçin Rehbere Kişi Ekle</label>
+            <div class="kisi-ekle-kutu">
+                <input type="text" id="yeni-kisi-isim" placeholder="Örn: Ev Sahibi, Market vb.">
+                <button class="btn-kisi-ekle" onclick="rehbereEkle()">+ Ekle</button>
+            </div>
+
+            <!-- DİNAMİK HIZLI KİŞİLER ALANI -->
+            <div id="hizli-kisiler-alani">
+                <!-- Javascript ile buraya otomatik eklenecek -->
+            </div>
+
+            <!-- TRANSFER FORMU -->
+            <input type="text" id="alici-isim" placeholder="Alıcı Adı veya IBAN (Yukarıdan da seçebilirsiniz)">
+            <input type="number" id="gonderim-tutar" placeholder="Gönderilecek Tutar (TL)">
+            <button onclick="transferYap()" style="width: 100%; margin-top: 10px;">Transferi Onayla</button>
+        </div>
+    </div>
+
+    <!-- Ortak beynimizi çağırıyoruz -->
+    <script src="script.js"></script> 
+    
+    <script>
+        // --- 1. REHBER MANTIĞI (Local Storage) ---
+        
+        // Hafızadan kayıtlı kişileri çek
+        let rehber = JSON.parse(localStorage.getItem("proRehber"));
+
+        // Eğer hafıza boşsa, başlangıçta sistemde hazır bulunacak varsayılan kişileri ekle
+        if (rehber === null) {
+            rehber = ["Edanur Orhan", "Babam", "Kardeşim"];
+            localStorage.setItem("proRehber", JSON.stringify(rehber));
+        }
+
+        // Kişileri Ekrana Çizen Fonksiyon
+        function rehberiEkranaBas() {
+            let alan = document.getElementById("hizli-kisiler-alani");
+            alan.innerHTML = ""; // Önce kutunun içini temizle
+
+            if (rehber.length === 0) {
+                alan.innerHTML = "<span style='font-size:12px; color:#888;'>Rehberiniz boş. Hemen yukarıdan ekleyin.</span>";
+            } else {
+                // Dizideki her bir kişi için bir buton oluştur
+                rehber.forEach((kisi, index) => {
+                    alan.innerHTML += `
+                        <span class="hizli-kisi" onclick="kisiSec('${kisi}')" title="Seçmek için tıklayın">
+                            👤 ${kisi} 
+                            <b style="color:#eb3b5a; margin-left:5px; cursor:pointer;" onclick="kisiSil(event, ${index})" title="Sil">x</b>
+                        </span>
+                    `;
+                });
+            }
+        }
+
+        // Yeni Kişi Ekleme Görevi
+        function rehbereEkle() {
+            let yeniIsim = document.getElementById("yeni-kisi-isim").value.trim();
+            
+            if (yeniIsim !== "") {
+                rehber.push(yeniIsim); // Diziye ekle
+                localStorage.setItem("proRehber", JSON.stringify(rehber)); // Hafızaya kaydet
+                rehberiEkranaBas(); // Ekranda güncelle
+                document.getElementById("yeni-kisi-isim").value = ""; // Kutuyu temizle
+            } else {
+                alert("Lütfen bir isim girin!");
+            }
+        }
+
+        // Rehberden Kişi Silme Görevi
+        function kisiSil(event, index) {
+            event.stopPropagation(); // Silme butonuna basınca transfer kutusuna isim yazmasını engeller
+            let onay = confirm("Bu kişiyi rehberden silmek istediğinize emin misiniz?");
+            if (onay) {
+                rehber.splice(index, 1); // Diziden o sıradaki kişiyi çıkar
+                localStorage.setItem("proRehber", JSON.stringify(rehber));
+                rehberiEkranaBas();
+            }
+        }
+
+        // --- 2. TRANSFER MANTIĞI ---
+
+        // Butona basılınca ismi aşağıdaki transfer kutusuna yazar
+        function kisiSec(isim) {
+            document.getElementById("alici-isim").value = isim;
+        }
+
+        // Para Gönderme İşlemi
+        function transferYap() {
+            let alici = document.getElementById("alici-isim").value;
+            let tutar = parseFloat(document.getElementById("gonderim-tutar").value);
+
+            if (alici === "" || isNaN(tutar) || tutar <= 0) {
+                alert("Lütfen alıcı bilgilerini ve tutarı eksiksiz girin."); 
+                return; 
+            }
+            if (tutar > bakiye) {
+                alert("Yetersiz bakiye! İşlem gerçekleştirilemiyor."); 
+                return; 
+            }
+
+            bakiye -= tutar; // script.js içindeki değişkenden parayı düş
+            islemEkle("Transfer: " + alici, tutar, "eksi"); // script.js içindeki geçmişe kayıt fonksiyonu
+            ekraniGuncelle(); // script.js içindeki bakiyeyi yenileme fonksiyonu
+            
+            alert(alici + " kişisine " + tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + " TL başarıyla gönderildi!");
+            
+            // Kutuları temizle
+            document.getElementById("alici-isim").value = "";
+            document.getElementById("gonderim-tutar").value = "";
+        }
+
+        // Sayfa açılır açılmaz rehberi yükle
+        rehberiEkranaBas();
+    </script>
+</body>
+</html>
